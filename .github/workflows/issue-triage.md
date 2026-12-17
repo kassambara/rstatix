@@ -23,6 +23,8 @@ safe-outputs:
   add-labels:
     target: "*"
     max: 500
+  threat-detection:
+    runs-on: ubuntu-24.04
 
 tools:
   web-fetch:
@@ -30,6 +32,8 @@ tools:
     toolsets: [issues, labels]
     min-integrity: none
 
+# The v0.80.9 Claude sandbox loses RUNNER_TEMP on Ubuntu 26.04.
+runs-on: ubuntu-24.04
 timeout-minutes: 60
 source: githubnext/agentics/workflows/daily-issue-triage.md@7f7f2aa5bfb4221903b250111ef5675d85c4f22e
 ---
