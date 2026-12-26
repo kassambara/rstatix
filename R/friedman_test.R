@@ -58,11 +58,27 @@ friedman_test <- function(data, formula, ...){
 }
 
 
+# Use the same model frame as stats::friedman.test.formula so subset and
+# na.action apply to the sample count as well as the test.
+friedman_model_frame <- function(data, formula, ...){
+  rhs <- formula[[3L]]
+  if(length(rhs) != 3L || !identical(rhs[[1L]], as.name("|")) ||
+     !is.name(rhs[[2L]]) || !is.name(rhs[[3L]])){
+    stop("Expected a Friedman formula of the form outcome ~ group | block.", call. = FALSE)
+  }
+  formula[[3L]][[1L]] <- as.name("+")
+  stats::model.frame(formula, data = data, ...)
+}
+
 .friedman_test <- function(data, formula, ...){
   vars <- get_friedman_vars(formula)
   term <- statistic <- p <- df <- method <- NULL
-  sample.size <- data %>% pull(vars$wid) %>% unique() %>% length()
-  res <- stats::friedman.test(formula, data = data, ...) %>%
+  mf <- friedman_model_frame(data, formula, ...)
+  test <- stats::friedman.test(mf[[1L]], groups = mf[[2L]], blocks = mf[[3L]])
+  # With na.pass the test removes an entire block for a missing outcome.
+  observed <- mf[[3L]][!is.na(mf[[1L]])]
+  sample.size <- sum(table(observed) == (test$parameter + 1))
+  res <- test %>%
     tidy() %>%
     rename(p = "p.value", df = "parameter") %>%
     mutate(method = "Friedman test") %>%

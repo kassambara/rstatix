@@ -88,9 +88,9 @@ friedman_effsize <- function(data, formula, ci = FALSE, conf.level = 0.95,  ci.t
   if (ci == TRUE) {
     # Paired data, bootstrap should be performed on wide data
     vars <- get_friedman_vars(formula)
-    data.wide <- data %>%
-      select(!!!syms(c(vars$wid, vars$dv, vars$within))) %>%
-      spread(key = vars$within, value = vars$dv)
+    data.wide <- friedman_model_frame(data, formula, ...) %>%
+      spread(key = vars$within, value = vars$dv) %>%
+      get_complete_cases()
     # Boot function
     stat.func <- function(data.wide, subset) {
       if(!is.null(subset)) data.wide <- data.wide[subset, ]
@@ -116,8 +116,7 @@ kendall_w <- function(data, formula, subset = NULL, ...){
   res.f <- friedman_test(data, formula, ...)
   x2 <- res.f$statistic
   nb.samples <- res.f$n
-  k <- nrow(data)/nb.samples # number of measurements per sample
-  w <- x2 / (nb.samples * (k-1))
+  w <- x2 / (nb.samples * res.f$df)
   tibble(
     .y. = get_formula_left_hand_side(formula),
     n = nb.samples,
