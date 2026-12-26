@@ -6,6 +6,10 @@
 
 ## Bug fixes
 
+### Correlation tests
+
+- `cor_test()` now respects `use` when observations are missing. For example, `use = "complete.obs"` uses the same rows for every test across the selected variables. Previously every test used pairwise complete observations, which remains the default.
+
 ### Panel labelling and splitting
 
 - `df_split_by()`, `df_label_both()` and `df_label_value()` no longer attach another group's label to a subset (#324). Labels were built by sorting the grouping variables and writing the sorted labels back onto the unsorted rows, so any group whose position differed from its sorted rank got its neighbour's label — in the data as well as in the nested subset. `df_split_by(df, vars = "region")` on a character `region` running North, East, South returned North's data labelled `region:East`. Labels are now built row by row from each group's own values. Factor columns were affected too, since `df_label_both()` pastes the variable name onto the levels before sorting. `df_unite_factors()` is untouched.

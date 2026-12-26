@@ -158,6 +158,20 @@ cor_test <- function(
     stop("You should specify the argument vars in addition to vars2")
   }
 
+  # cor.test() drops missing pairs regardless of the use argument.
+  use <- match.arg(use, c("everything", "all.obs", "complete.obs",
+                          "na.or.complete", "pairwise.complete.obs"))
+  if(use %in% c("all.obs", "complete.obs", "na.or.complete")){
+    selected <- union(vars, vars2)
+    incomplete <- !complete.cases(as.data.frame(data)[selected])
+    if(any(incomplete)){
+      if(use == "all.obs")
+        stop("missing observations in cor_test()", call. = FALSE)
+      # Exclude the same rows from every pair, keeping even empty groups.
+      data[incomplete, selected] <- NA
+    }
+  }
+
   # Multiple correlation tests between two vectors of variables.
   expand.grid(y = vars2, x = vars,  stringsAsFactors = FALSE) %>%
     as.list() %>%
@@ -186,10 +200,23 @@ cor_test_xy <- function(
       doo(cor_test_xy, x, y, method = method, use = use, ...)
     return(results)
   }
-  # Correlation test, supress the warning when method = "spearman" or "kendall".
-  suppressWarnings(cor.test(data[[x]], data[[y]], method = method, use = use, ...)) %>%
-    as_tidy_cor() %>%
-    add_column(var1 = x, var2 = y, .before = "cor")
+  if((use == "everything" && (anyNA(data[[x]]) || anyNA(data[[y]]))) ||
+     (use == "na.or.complete" && all(is.na(data[[x]])))){
+    method <- match.arg(method, c("pearson", "kendall", "spearman"))
+    if(method == "pearson"){
+      res <- tibble(cor = NA_real_, statistic = NA_real_, df = NA_integer_,
+                    p = NA_real_, conf.low = NA_real_, conf.high = NA_real_,
+                    method = "Pearson")
+    } else {
+      res <- tibble(cor = NA_real_, statistic = NA_real_, p = NA_real_,
+                    method = if(method == "kendall") "Kendall" else "Spearman")
+    }
+  } else {
+    # Suppress warnings about ties when method = "spearman" or "kendall".
+    res <- suppressWarnings(cor.test(data[[x]], data[[y]], method = method, ...)) %>%
+      as_tidy_cor()
+  }
+  res %>% add_column(var1 = x, var2 = y, .before = "cor")
 }
 
 
